@@ -64,7 +64,7 @@ sys.path.insert(0, HERE)
 
 from compression import compress_messages, estimate_messages_tokens  # noqa: E402
 
-UPSTREAM_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+UPSTREAM_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
 ROUTER_MODEL = "aiunited-chat"
 DEFAULT_ROUTER_URL = "http://127.0.0.1:4000"
 MAX_TOKENS = 256

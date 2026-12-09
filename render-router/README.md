@@ -1,16 +1,16 @@
-# Render router — dev stand-in (LiteLLM proxy)
+# Render router — dev stand-in (our own proxy)
 
 ## What this is
 
 A dev-only bridge so the aiUnited chat app can call **one** white-label
 model, `aiunited-chat`, through an OpenAI-compatible endpoint while the
-real own-network router (LiteLLM in front of Ollama on our own devices)
+real own-network router (our own proxy in front of the models on our own devices)
 is still being built.
 
 ```
-chat app  →  https://<name>.onrender.com/v1/chat/completions   (LiteLLM proxy, Render free)
+chat app  →  https://<name>.onrender.com/v1/chat/completions   (our own proxy, free tier)
                 →  Cloudflare Workers AI (OpenAI-compatible REST API)
-                       model @cf/meta/llama-3.1-8b-instruct
+                       model @cf/mistralai/mistral-small-3.1-24b-instruct
 ```
 
 - **White-label name clients use:** `aiunited-chat`. The upstream model
@@ -18,26 +18,26 @@ chat app  →  https://<name>.onrender.com/v1/chat/completions   (LiteLLM proxy,
 - **Upstream:** Cloudflare Workers AI, free tier — 10,000 Neurons/day,
   resets 00:00 UTC, $0.011 per 1,000 Neurons above that (Workers Paid).
   Model pricing (Cloudflare pricing page, 2026-12-09):
-  `@cf/meta/llama-3.1-8b-instruct` = $0.282 / 1M input tokens,
-  $0.827 / 1M output tokens.
-- **NOT production.** Render free instances are "not intended for
-  production" (Render's own docs). This stand-in exists only so dev and
-  testing can proceed before the always-on host (Oracle ARM free, once
+  `@cf/mistralai/mistral-small-3.1-24b-instruct` = $0.351 / 1M input tokens,
+  $0.555 / 1M output tokens.
+- **NOT production.** Free-tier instances are "not intended for
+  production" (the host's own docs). This stand-in exists only so dev and
+  testing can proceed before the always-on host (our own free server, once
   the card step clears) is ready.
-- **Nothing points at the laptop Ollama.** Render cannot reach the
-  100.x Tailscale IPs in the laptop LiteLLM config
+- **Nothing points at the laptop model server.** The free host cannot reach the
+  100.x private-network IPs in the laptop proxy config
   (`~/workspace/team-shared/p2p-setup/litellm-config.yaml`) — that
   config is separate and untouched.
-- **No FreeLLMAPI key, no Groq free tier for end users.** Only
-  Cloudflare Workers AI, whose terms were checked (see "Terms" below).
+- **No third-party free-tier keys for end users.** Only
+  our Cloudflare-backed proxy, whose terms were checked (see "Terms" below).
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `render-litellm-config.yaml` | LiteLLM config: one model, `aiunited-chat` → `@cf/meta/llama-3.1-8b-instruct` via the native `cloudflare/` provider, secrets from env vars only |
-| `compression.py` | Deterministic token compression (normalise → dedupe → trim); no LiteLLM import, unit-testable on its own |
-| `compression_callback.py` | LiteLLM `CustomLogger` pre-call hook that runs the compression on every chat call; loaded from the config's `callbacks:` |
+| `render-litellm-config.yaml` | Our proxy config: one model, `aiunited-chat` → `@cf/mistralai/mistral-small-3.1-24b-instruct` via the native `cloudflare/` provider, secrets from env vars only |
+| `compression.py` | Deterministic token compression (normalise → dedupe → trim); no framework import, unit-testable on its own |
+| `compression_callback.py` | Our proxy's `CustomLogger` pre-call hook that runs the compression on every chat call; loaded from the config's `callbacks:` |
 | `measure-compression.py` | Measurement harness: `estimate` (offline) and `live` (router vs raw provider, after deploy) |
 | `Dockerfile` | `python:3.12-slim` + `litellm[proxy]==1.113.0` (pinned, verified on PyPI 2026-12-09; the `[proxy]` extra is required — plain `litellm` omits proxy deps and the server fails to boot), serves on Render's `$PORT` |
 | `render.yaml` | Render Blueprint: one free web service, health check `/health/liveliness`, 3 env vars (`sync: false` — set in dashboard, never in the file) |
@@ -65,7 +65,7 @@ holding the `Dockerfile` and `render.yaml`).
 4. Copy two values from the dashboard:
    - **Account ID** — shown on the Workers & Pages overview / dashboard
      home (right-hand sidebar). This is `CLOUDFLARE_ACCOUNT_ID`
-     (note the name — LiteLLM's native Cloudflare provider reads
+     (note the name — our proxy's native Cloudflare provider reads
      exactly this env var; see the config note).
    - **The new token** (shown once only). This is `CF_API_TOKEN`.
 5. Save both in the Secure Vault. **Never paste them into chat, a file,
@@ -160,7 +160,7 @@ of the prompt. This is a core requirement, not an extra.
 
 ### What it does (input side — where the real win is)
 
-A LiteLLM pre-call hook (`compression_callback.py`, a `CustomLogger`
+A pre-call hook in our own proxy (`compression_callback.py`, a `CustomLogger`
 subclass loaded from the config's `callbacks:`) rewrites `messages`
 before every chat call, in three deterministic steps
 (`compression.py`, no model call, no extra cost):
@@ -203,12 +203,12 @@ Every request logs one line, e.g.
   billed at a discounted rate; exact prefix match required; static
   content first, no timestamps in the system prompt). This router
   helps it by keeping the system prompt first and byte-stable — but
-  whether `@cf/meta/llama-3.1-8b-instruct` specifically is a
+  whether `@cf/mistralai/mistral-small-3.1-24b-instruct` specifically is a
   prefix-caching model was **not verified** (Cloudflare lists that per
   model page). The harness prints cached-token counts from `usage`
   when the provider returns them.
-- **LiteLLM's own built-in compression does not apply here.**
-  LiteLLM 1.113.0 ships a `compression_interception` callback, but it
+- **The proxy framework's own built-in compression does not apply here.**
+  Version 1.113.0 ships a `compression_interception` callback, but it
   is Anthropic `/v1/messages` only, with a 200,000-token trigger —
   wrong API, wrong scale for this router. Our hook is the mechanism.
 - **Ponytail / Caveman / RTK are not reusable here.** Checked the
@@ -267,10 +267,10 @@ well-formed URL. That is not a config failure. Verified locally
 2026-12-09 — see the verification note in `DEPLOY-BRIEF.md`.
 
 Local quirk (this VM only, not Render): the VM sets `NO_PROXY` with
-bracketed IPv6 entries (`[::1]`, `[fd8b:...]`), which makes LiteLLM's
+bracketed IPv6 entries (`[::1]`, `[fd8b:...]`), which makes the proxy's
 startup crash in httpx (`InvalidURL: Invalid port: ':1]'`). Boot
 local tests with `env -u NO_PROXY -u no_proxy ...` in front of the
-`litellm` command. Render does not set those variables, so the deploy
+proxy command. The free host does not set those variables, so the deploy
 is unaffected.
 
 ## Honest limits
@@ -322,7 +322,6 @@ is unaffected.
   note above applies.
 
 Sources: Cloudflare Workers AI pricing page
-(`developers.cloudflare.com/workers-ai/platform/pricing/`),
+(`developers.cloudflare.com/workers-ai/platform/pricing/`) and
 OpenAI-compatibility docs
-(`developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility`),
-LiteLLM Cloudflare docs (`docs.litellm.ai/docs/providers/cloudflare_workers`).
+(`developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility`).

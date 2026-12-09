@@ -9,12 +9,14 @@
 #   https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1
 #   + /chat/completions appended by LiteLLM
 # Model id verified against Cloudflare's own docs 2026-12-09:
-#   @cf/meta/llama-3.1-8b-instruct
-#   (developers.cloudflare.com/workers-ai/get-started/rest-api and
-#    developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility)
-# Pricing for this model, Cloudflare pricing page 2026-12-09:
-#   $0.282 / 1M input tokens, $0.827 / 1M output tokens
-#   (25,608 / 75,147 Neurons per 1M input / output tokens).
+#   @cf/mistralai/mistral-small-3.1-24b-instruct
+#   (developers.cloudflare.com/workers-ai/models/mistral-small-3.1-24b-instruct)
+# Replaces @cf/meta/llama-3.1-8b-instruct, deprecated by Cloudflare
+# 2026-05-30 (its fp8 twin and llama-3.2-3b-instruct were also
+# deprecated 2026-11-20). 24B instruct model, 128k context, function
+# calling, not deprecated at time of writing.
+# Pricing for this model, Cloudflare model page 2026-12-09:
+#   $0.351 / 1M input tokens, $0.555 / 1M output tokens.
 #
 # NO SECRETS IN THIS FILE. All three values come from environment variables
 # set in the Render dashboard (never committed, never in this file):
@@ -51,13 +53,13 @@ model_list:
       #     "${CF_ACCOUNT_ID}"). The native provider builds the URL
       #     itself from the CLOUDFLARE_ACCOUNT_ID env var (see below),
       #     so no templating is needed at all.
-      model: cloudflare/@cf/meta/llama-3.1-8b-instruct
+      model: cloudflare/@cf/mistralai/mistral-small-3.1-24b-instruct
       api_key: os.environ/CF_API_TOKEN
       timeout: 60
       max_retries: 1
     model_info:
-      input_cost_per_token: 0.000000282
-      output_cost_per_token: 0.000000827
+      input_cost_per_token: 0.000000351
+      output_cost_per_token: 0.000000555
 
 general_settings:
   # Master key read from the environment at boot. If it is unset the proxy

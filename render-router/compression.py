@@ -31,7 +31,7 @@ What it does NOT do:
     prefix caching (on by default for select models; cached input
     tokens billed at a discounted rate). This module HELPS it by keeping
     the system prompt first, byte-stable, with no timestamps in it —
-    but whether @cf/meta/llama-3.1-8b-instruct specifically is a
+    but whether @cf/mistralai/mistral-small-3.1-24b-instruct specifically is a
     prefix-caching model was NOT verified (Cloudflare lists that per
     model page). The harness reports cached-token counts from `usage`
     when the provider returns them.

@@ -8,7 +8,7 @@ token and keys are set in the dashboards / Secure Vault only.**
 
 - Folder (already built, ready to push): `~/workspace/team-shared/p2p-network/render-router/`
   - `render-litellm-config.yaml` — LiteLLM, one model `aiunited-chat` →
-    Cloudflare Workers AI `@cf/meta/llama-3.1-8b-instruct` (native
+    Cloudflare Workers AI `@cf/mistralai/mistral-small-3.1-24b-instruct` (native
     `cloudflare/` provider — see verification note; NOT
     `openai_compatible/`, which LiteLLM 1.113.0 rejects)
   - `compression.py` + `compression_callback.py` — deterministic
@@ -124,7 +124,7 @@ this env var), `CF_API_TOKEN` = the token.
   404 -> 315 (89 saved, 22.0%). Those are LOCAL ESTIMATES, not the
   reported saving. The live router-vs-raw measurement needs the real
   token and can only run after deploy (see "After deploy" step 3).
-- Model id `@cf/meta/llama-3.1-8b-instruct` verified against
+- Model id `@cf/mistralai/mistral-small-3.1-24b-instruct` verified against
   Cloudflare's own docs. Cloudflare prefix caching exists (on by
   default for select models) but whether this model is one was NOT
   verified. Ponytail/Caveman/RTK: no reusable implementation exists
