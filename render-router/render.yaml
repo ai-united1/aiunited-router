@@ -1,0 +1,27 @@
+# Render Blueprint for the aiUnited router dev stand-in.
+# Deploy via the Render dashboard (see README.md / DEPLOY-BRIEF.md).
+# The repo's Root Directory must be set to the folder containing this file
+# (render-router/) when the service is created, or the Dockerfile will
+# not be found.
+#
+# NO SECRETS IN THIS FILE. All three env vars are sync:false, which means
+# Render prompts for them in the dashboard and stores them encrypted —
+# they are never written into this file or into git.
+services:
+  - type: web
+    name: aiunited-router
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    # /health/liveliness, NOT /health: verified 2026-12-09 — GET /health
+    # without an API key returns 401 once a master key is set (Render's
+    # probe sends no key, so /health would mark the service unhealthy
+    # forever). /health/liveliness returns 200 unauthenticated.
+    healthCheckPath: /health/liveliness
+    envVars:
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CF_API_TOKEN
+        sync: false
+      - key: LITELLM_MASTER_KEY
+        sync: false
